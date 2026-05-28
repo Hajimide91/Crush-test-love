@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>缘分测试 - 王孜菲 ❤ 钟启元</title>
+<title>缘分测试 - 看看谁是你的命中注定</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -34,11 +34,21 @@ body {
   margin-bottom: 12px; animation: pulse 1.5s ease infinite; }
 .cover-subtitle { font-size: 1.5em; color: #fff; margin-bottom: 16px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.2); }
-.cover-desc { font-size: 1em; color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 32px; }
+.cover-desc { font-size: 1em; color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 24px; }
+.name-input { width: 80%; max-width: 280px; padding: 14px 20px; font-size: 1.2em;
+  border: 2px solid rgba(255,255,255,0.6); border-radius: 16px;
+  background: rgba(255,255,255,0.2); color: #fff; text-align: center;
+  outline: none; backdrop-filter: blur(4px); margin-bottom: 16px; }
+.name-input::placeholder { color: rgba(255,255,255,0.5); }
+.name-input:focus { border-color: #fff; background: rgba(255,255,255,0.3); }
 .btn-start { padding: 16px 48px; font-size: 1.3em; border: none; border-radius: 50px;
   background: linear-gradient(135deg, #ff4757, #ff6b81); color: #fff; cursor: pointer;
   box-shadow: 0 6px 20px rgba(255,71,87,0.4); transition: transform 0.2s; }
 .btn-start:active { transform: scale(0.95); }
+.cover-error { color: #ffd93d; font-size: 0.95em; margin-top: 8px; min-height: 1.2em;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.3); }
+.cover-match { display: none; font-size: 1.3em; color: #fff; margin-top: 8px;
+  animation: fadeInUp 0.6s; }
 
 /* 飘浮爱心 */
 .floating-hearts { position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -183,9 +193,12 @@ body {
 <div id="page-cover" class="page active">
   <div class="cover-content">
     <h1 class="cover-title">💕 缘分测试 💕</h1>
-    <p class="cover-subtitle">王孜菲 ❤ 钟启元</p>
-    <p class="cover-desc">你们之间的缘分究竟有多深？<br>8道题目，揭示真相...</p>
+    <p class="cover-desc">输入你的名字<br>看看谁是你的命中注定...</p>
+    <input type="text" id="name-input" class="name-input" placeholder="请输入你的名字" autocomplete="off">
+    <br>
     <button id="btn-start" class="btn-start">开始测试 🔮</button>
+    <p class="cover-error" id="cover-error"></p>
+    <p class="cover-match" id="cover-match"></p>
   </div>
   <div class="floating-hearts" id="floating-hearts"></div>
 </div>
@@ -218,7 +231,7 @@ body {
     <div class="score-display">
       <span class="score-number" id="score-number">0%</span>
     </div>
-    <p class="score-label">王孜菲 × 钟启元 缘分值</p>
+    <p class="score-label" id="score-label"></p>
     <div class="fake-detail" id="fake-detail"></div>
   </div>
 </div>
@@ -237,13 +250,7 @@ body {
     <div class="certificate">
       <div class="cert-border">
         <h2 class="cert-title">🏆 宇宙缘分鉴定证书 🏆</h2>
-        <div class="cert-body">
-          <p class="cert-line">经宇宙缘分数据库权威鉴定</p>
-          <p class="cert-line cert-big">钟启元</p>
-          <p class="cert-line">是</p>
-          <p class="cert-line cert-big cert-red">张培硕</p>
-          <p class="cert-line">的</p>
-          <p class="cert-line cert-huge cert-red">乖 儿 子</p>
+        <div class="cert-body" id="cert-body">
         </div>
         <div class="cert-stamp">✅ 鉴定完毕</div>
         <p class="cert-date">永久有效 · 不得上诉</p>
@@ -258,16 +265,30 @@ body {
 <button id="btn-music" class="btn-music" title="音乐开关">🔊</button>
 
 <script>
+// ========== 缘分映射表 ==========
+const crushMap = {
+  '郝哲昱': '三级头',
+  '杨泽昊': '逯洁',
+  '戴恒玄': '雷电将军',
+  '吴文昊': '小鸭',
+  '王璐鸣': '郭梦菲',
+  '郭骐铭': '多宝鱼',
+  '钟启元': '王孜菲',
+};
+
+let userName = '';
+let crushName = '';
+
 // ========== 题目数据 ==========
 const questions = [
   { q: "你们认识多久了？", opts: ["一年以内", "一年以上"] },
-  { q: "你最欣赏对方的哪一点？", opts: ["性格好", "长得好看"] },
-  { q: "对方喜欢吃什么类型的食物？", opts: ["甜食", "咸食"] },
-  { q: "如果对方半夜给你发消息，你会？", opts: ["立刻回复", "装睡"] },
-  { q: "对方睡觉磨牙吗？", opts: ["磨", "不磨"] },
-  { q: "对方上厕所平均多久？", opts: ["5分钟", "30分钟（刷视频）"] },
-  { q: "对方放屁会承认吗？", opts: ["会", "死不承认"] },
-  { q: "你愿不愿意当对方的乖儿子？", opts: ["愿意", "非常愿意"] },
+  { q: "你最欣赏{crush}的哪一点？", opts: ["性格好", "长得好看"] },
+  { q: "{crush}喜欢吃什么类型的食物？", opts: ["甜食", "咸食"] },
+  { q: "如果{crush}半夜给你发消息，你会？", opts: ["立刻回复", "装睡"] },
+  { q: "{crush}睡觉磨牙吗？", opts: ["磨", "不磨"] },
+  { q: "{crush}上厕所平均多久？", opts: ["5分钟", "30分钟（刷视频）"] },
+  { q: "{crush}放屁会承认吗？", opts: ["会", "死不承认"] },
+  { q: "你愿不愿意当{crush}的乖儿子？", opts: ["愿意", "非常愿意"] },
 ];
 
 let currentQ = 0;
@@ -361,10 +382,59 @@ function spawnHearts() {
 
 // ========== 封面：开始按钮 ==========
 document.getElementById('btn-start').addEventListener('click', () => {
+  const input = document.getElementById('name-input').value.trim();
+  const errEl = document.getElementById('cover-error');
+  const matchEl = document.getElementById('cover-match');
+
+  if (!input) {
+    errEl.textContent = '请输入你的名字！';
+    matchEl.style.display = 'none';
+    return;
+  }
+
+  // 张培硕彩蛋
+  if (input === '张培硕') {
+    errEl.textContent = '';
+    matchEl.style.display = 'block';
+    matchEl.textContent = '干嘛呢儿子 👀';
+    matchEl.style.color = '#ffd93d';
+    matchEl.style.fontSize = '1.8em';
+    document.getElementById('name-input').style.display = 'none';
+    document.getElementById('btn-start').style.display = 'none';
+    document.querySelector('.cover-desc').textContent = '你就是张培硕本人！';
+    return;
+  }
+
+  // 查映射表
+  crushName = crushMap[input];
+  if (!crushName) {
+    errEl.textContent = '你还没有遇到过正缘....';
+    matchEl.style.display = 'none';
+    return;
+  }
+
+  errEl.textContent = '';
+  userName = input;
+  document.getElementById('name-input').style.display = 'none';
+  document.getElementById('btn-start').style.display = 'none';
+  matchEl.style.display = 'block';
+  matchEl.style.color = '#fff';
+  matchEl.style.fontSize = '1.5em';
+  matchEl.textContent = crushName + ' ❤ ' + userName;
+  document.querySelector('.cover-desc').textContent = '你们之间的缘分究竟有多深？8道题目，揭示真相...';
+
   initAudio();
   startBGM();
-  showPage('page-quiz');
-  renderQuestion();
+  clearInterval(heartsInterval);
+  setTimeout(() => {
+    showPage('page-quiz');
+    renderQuestion();
+  }, 1500);
+});
+
+// 回车键触发
+document.getElementById('name-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('btn-start').click();
 });
 
 // ========== 题目渲染 ==========
@@ -374,7 +444,8 @@ function renderQuestion() {
     return;
   }
   const q = questions[currentQ];
-  document.getElementById('question-text').textContent = `Q${currentQ + 1}. ${q.q}`;
+  const text = q.q.replace(/\{crush\}/g, crushName);
+  document.getElementById('question-text').textContent = `Q${currentQ + 1}. ${text}`;
   document.getElementById('progress-text').textContent = `${currentQ + 1}/${questions.length}`;
   document.getElementById('progress-fill').style.width = ((currentQ + 1) / questions.length * 100) + '%';
 
@@ -396,7 +467,6 @@ function renderQuestion() {
 // 答案选择不影响结果，所有路径通向同一个结局
 function selectAnswer(index) {
   currentQ++;
-  if (currentQ === 1) clearInterval(heartsInterval);
   renderQuestion();
 }
 
@@ -430,6 +500,7 @@ function showFakeResult() {
   showPage('page-fake');
   const scoreEl = document.getElementById('score-number');
   const detailEl = document.getElementById('fake-detail');
+  document.getElementById('score-label').textContent = crushName + ' × ' + userName + ' 缘分值';
 
   let score = 0;
   const countUp = setInterval(() => {
@@ -458,7 +529,20 @@ function doReveal() {
   document.body.classList.add('screen-shake');
   setTimeout(() => document.body.classList.remove('screen-shake'), 600);
 
+  // 动态生成证书
+  buildCertificate();
+
   setTimeout(showRealResult, 2000);
+}
+
+function buildCertificate() {
+  document.getElementById('cert-body').innerHTML =
+    '<p class="cert-line">经宇宙缘分数据库权威鉴定</p>' +
+    '<p class="cert-line cert-big">' + userName + '</p>' +
+    '<p class="cert-line">是</p>' +
+    '<p class="cert-line cert-big cert-red">张培硕</p>' +
+    '<p class="cert-line">的</p>' +
+    '<p class="cert-line cert-huge cert-red">乖 儿 子</p>';
 }
 
 // ========== 真结果 ==========
@@ -472,9 +556,15 @@ function showRealResult() {
 function spawnDanmaku() {
   const container = document.getElementById('danmaku');
   const messages = [
-    '👏 恭喜恭喜！', '🎉 名垂千古！', '📢 钟启元是张培硕的乖儿子！',
-    '👶 乖儿子实至名归！', '🏆 宇宙认证！', '🎊 普天同庆！',
-    '😂 哈 哈 哈 哈！', '💯 鉴定完毕！', '📣 奔走相告！',
+    '👏 恭喜恭喜！',
+    '🎉 名垂千古！',
+    '📢 ' + userName + '是张培硕的乖儿子！',
+    '👶 乖儿子实至名归！',
+    '🏆 宇宙认证！',
+    '🎊 普天同庆！',
+    '😂 哈 哈 哈 哈！',
+    '💯 鉴定完毕！',
+    '📣 奔走相告！',
   ];
   let count = 0;
   const max = 20;
