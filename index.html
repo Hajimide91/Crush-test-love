@@ -250,7 +250,7 @@ body {
       </div>
     </div>
     <div class="danmaku" id="danmaku"></div>
-    <button class="btn-retry" onclick="location.reload()">🔄 再测一次（结果不变）</button>
+    <button id="btn-retry" class="btn-retry">🔄 再测一次（结果不变）</button>
   </div>
 </div>
 
@@ -288,7 +288,13 @@ window.addEventListener('popstate', () => {
 
 // ========== BGM：8-bit 旋律 ==========
 function initAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (!audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {
+      musicOn = false;
+    }
+  }
 }
 
 function playNote(freq, startTime, duration) {
@@ -336,10 +342,11 @@ document.getElementById('btn-music').addEventListener('click', () => {
 });
 
 // ========== 封面：飘浮爱心 ==========
+let heartsInterval;
 function spawnHearts() {
   const container = document.getElementById('floating-hearts');
   const emojis = ['❤️', '💕', '💖', '💗', '💝', '✨', '🌟'];
-  setInterval(() => {
+  heartsInterval = setInterval(() => {
     if (!document.getElementById('page-cover').classList.contains('active')) return;
     const heart = document.createElement('span');
     heart.className = 'heart';
@@ -382,12 +389,14 @@ function renderQuestion() {
   });
 
   if (currentQ === questions.length - 1) {
-    optsContainer.querySelector('.option-btn').style.background = 'rgba(255,255,255,0.35)';
+    optsContainer.querySelector('.option-btn')?.style?.setProperty('background', 'rgba(255,255,255,0.35)');
   }
 }
 
+// 答案选择不影响结果，所有路径通向同一个结局
 function selectAnswer(index) {
   currentQ++;
+  if (currentQ === 1) clearInterval(heartsInterval);
   renderQuestion();
 }
 
@@ -484,6 +493,7 @@ function spawnDanmaku() {
 }
 
 // ========== 初始化 ==========
+document.getElementById('btn-retry').addEventListener('click', () => location.reload());
 spawnHearts();
 showPage('page-cover');
 
